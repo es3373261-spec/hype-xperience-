@@ -2,7 +2,7 @@
 
 App que gestiona y conecta todos los servicios turísticos de Acapulco en un solo lugar: alojamiento, experiencias, servicios, restaurantes, eventos y taxi. Lanzamiento: diciembre de 2026.
 
-> BORRADOR v5 (2026-11-25) — basado en el Documento Maestro de Arquitectura y Especificaciones v2.0 enviado por Pedro el 2026-11-19. Sustituye al Borrador v4 (2026-11-25, local, nunca subido a GitHub: el v5 lo sustituye y es el que se sube a main; el último commit en main sigue siendo c0c18dc4 del v3).
+> BORRADOR v6 (2026-11-28) — basado en el Documento Maestro de Arquitectura y Especificaciones v2.0 enviado por Pedro el 2026-11-19. Sustituye al Borrador v5 (2026-11-25, en main, commit fd1578b9). Cambios v6: precio final con comisión encima, carga de menú por foto (interfaz y Aura), boleto digital para Dinka, Fiesta & Bonanza y Palao, Rulo's eliminado del demo, aliados nuevos con datos reales (ver `spec.md`).
 
 ## El plano
 
@@ -31,9 +31,16 @@ Comisiones: reservas directas 5% los primeros 30 días desde `ally_activated_at`
 
 Aura (Gemini 2.5 Flash, salidas estructuradas) recomienda solo servicios reales del catálogo activo con precios exactos, califica con máximo 2–3 preguntas (fechas, personas, alergias obligatorias) y manda el borrador a la bandeja de Concierge con el 15% calculado.
 
+## App desplegada (piloto cerrado)
+
+- URL: https://onebypro-b0d7d.web.app/
+- Proyecto Firebase: One By Pro (`onebypro-b0d7d`), no el proyecto del repo (`es3373261`). El repo no tiene sección de hosting en `firebase.json`.
+- Pilotos en vivo verificados 2026-11-28: Mariscos Rulo's (desde $250) y One By Pro (desde $350 + $35 de comisión). 0 reservas, 0 tickets.
+- Wallet $1,000 MXN, Stripe Sandbox (cargos simulados).
+
 ## Estado
 
-Spec Borrador v5 (2026-11-25) / demo reestructurada `hype-xperience-v2` v11 en reconstrucción, verificada end-to-end 2026-11-19 y actualizada 2026-11-25 (ver `spec.md` §16). Tareas T-01 a T-10 aprobadas en main; T-11 completada en la rama local `feat/hype-control` (commit 5aa92769, solo en la máquina de Pedro) — **fusión BLOQUEADA**: Pedro no tiene acceso a esa computadora por un buen rato; solo se desbloquea con `git push origin feat/hype-control` desde esa máquina — ver `t-11-merge-checklist.md`. Tarea siguiente: T-12, pantallas UI reales sobre los servicios ya hechos, con la demo `hype-xperience-v2` como referencia visual (no copiar su código).
+Spec Borrador v6 (2026-11-28) / demo reestructurada `hype-xperience-v2` actualizada 2026-11-28 con los cambios v6 aplicados (ver `spec.md` §16). Tareas T-01 a T-10 aprobadas en main; T-11 rehecha en el teléfono (134/134 tests), rama `feat/hype-control-t11` pendiente de subir. En GitHub ya existe `feat/hype-control` (7beb588, trabajo de Pedro en Cloud Shell, no borrar ni forzar). Fusión en dos pasos, ver `t-11-merge-checklist.md`. Tarea siguiente: T-12, pantallas UI reales sobre los servicios ya hechos, con la demo `hype-xperience-v2` como referencia visual (no copiar su código).
 
 Piloto cerrado: solo Mariscos Rulo's y One By Pro son proveedores reales confirmados; el resto del catálogo de la demo son ejemplos por confirmar.
 
