@@ -23,46 +23,46 @@ describe('M1 — Maestro v2.0 Design Tokens & Borrador v3 Core Types', () => {
       expect(tokens.maestroLightTheme).toBeDefined();
     });
 
-    it('enforces Dark Mode default (#0B0B0E, translucent card rgba(28, 28, 34, 0.75), blur(16px), border rgba(230, 46, 61, 0.25))', () => {
+    it('enforces Dark Mode default (#0B0B0E, translucent card rgba(28, 28, 34, 0.75), blur(16px), border rgba(142, 142, 147, 0.25))', () => {
       const dark = tokens.maestroDarkTheme;
       expect(dark.mode).toBe('dark');
       expect(dark.isDefault).toBe(true);
       expect(dark.background.toUpperCase()).toBe('#0B0B0E');
       expect(dark.cardBackground).toBe('rgba(28, 28, 34, 0.75)');
       expect(dark.backdropFilter).toBe('blur(16px)');
-      expect(dark.cardBorder).toBe('rgba(230, 46, 61, 0.25)');
+      expect(dark.cardBorder).toBe('rgba(142, 142, 147, 0.25)');
 
       expect(tokens.themeTokens.colors.background.toUpperCase()).toBe('#0B0B0E');
       expect(tokens.themeTokens.colors.cardBackground).toBe('rgba(28, 28, 34, 0.75)');
-      expect(tokens.themeTokens.colors.border).toBe('rgba(230, 46, 61, 0.25)');
+      expect(tokens.themeTokens.colors.border).toBe('rgba(142, 142, 147, 0.25)');
       expect(tokens.glassmorphismTokens.backdropFilter).toBe('blur(16px)');
       expect(tokens.glassmorphismTokens.blurRadiusPx).toBe(16);
     });
 
-    it('enforces Light Mode tokens (rgba(248, 248, 250, 0.85), coral/crimson accent #F23847)', () => {
+    it('enforces Light Mode tokens (rgba(248, 248, 250, 0.85), grey accent #6E6E73)', () => {
       const light = tokens.maestroLightTheme;
       expect(light.mode).toBe('light');
       expect(light.background).toBe('rgba(248, 248, 250, 0.85)');
-      expect(light.accent.toUpperCase()).toBe('#F23847');
+      expect(light.accent.toUpperCase()).toBe('#6E6E73');
     });
 
-    it('enforces primary button #E62E3D with centered symmetric white text (replaces #d4af37 / #cf2d2b)', () => {
+    it('enforces primary button #8E8E93 with centered symmetric white text (v6 grey accent)', () => {
       const btn = tokens.themeTokens.primaryButton;
-      expect(btn.backgroundColor.toUpperCase()).toBe('#E62E3D');
+      expect(btn.backgroundColor.toUpperCase()).toBe('#8E8E93');
       expect(btn.textColor.toUpperCase()).toBe('#FFFFFF');
       expect(btn.textAlign).toBe('center');
       expect(btn.symmetric).toBe(true);
-      expect(tokens.themeTokens.colors.accent.toUpperCase()).toBe('#E62E3D');
+      expect(tokens.themeTokens.colors.accent.toUpperCase()).toBe('#8E8E93');
     });
 
-    it('enforces brand wordmark HYPE (800) + XPERIENCE (300, 0.15em) and red 3D suitcase #E62E3D as sole suitcase image', () => {
+    it('enforces brand wordmark HYPE (800) + XPERIENCE (300, 0.15em) and grey 3D suitcase #8E8E93 as sole suitcase image', () => {
       const brand = tokens.brandTokens;
       expect(brand.wordmark.primary.text).toBe('HYPE');
       expect(brand.wordmark.primary.fontWeight).toBe(800);
       expect(brand.wordmark.secondary.text).toBe('XPERIENCE');
       expect(brand.wordmark.secondary.fontWeight).toBe(300);
       expect(brand.wordmark.secondary.letterSpacing).toBe('0.15em');
-      expect(brand.suitcase.color.toUpperCase()).toBe('#E62E3D');
+      expect(brand.suitcase.color.toUpperCase()).toBe('#8E8E93');
       expect(brand.suitcase.is3D).toBe(true);
       expect(brand.suitcase.isSoleSuitcaseImage).toBe(true);
     });
@@ -79,7 +79,7 @@ describe('M1 — Maestro v2.0 Design Tokens & Borrador v3 Core Types', () => {
       expect(splash.firstLoadDurationMs).toBe(8000);
       expect(splash.modeSwitchDurationMs).toBe(900);
       expect(splash.backgroundColor.toUpperCase()).toBe('#000000');
-      expect(splash.suitcaseColor.toUpperCase()).toBe('#E62E3D');
+      expect(splash.suitcaseColor.toUpperCase()).toBe('#8E8E93');
       expect(splash.showProgressBar).toBe(false);
       expect(splash.showText).toBe(false);
     });

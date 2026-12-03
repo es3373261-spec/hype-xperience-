@@ -29,12 +29,22 @@ export interface FirebaseConfigOptions {
   useLiveSdkClient?: boolean;
 }
 
+export interface FirebaseEnvConfig {
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+  storageBucket: string;
+  messagingSenderId: string;
+  appId: string;
+}
+
 export interface FirebaseInstance {
   mode: FirebaseMode;
   isMock: boolean;
   auth: any;
   firestore: any;
   functions?: any;
+  projectId: string;
   emulatorPorts: {
     auth: number;
     firestore: number;
@@ -56,6 +66,18 @@ export const EMULATOR_PORTS = {
 
 export function resetFirebaseInstance(): void {
   currentInstance = null;
+}
+
+export function getFirebaseEnvConfig(): FirebaseEnvConfig {
+  const projectId = process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || 'onebypro-b0d7d';
+  return {
+    apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || '',
+    authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN || `${projectId}.firebaseapp.com`,
+    projectId,
+    storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET || `${projectId}.firebasestorage.app`,
+    messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '',
+    appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID || '',
+  };
 }
 
 /**
@@ -87,6 +109,7 @@ export function initializeFirebase(options?: FirebaseConfigOptions): FirebaseIns
     mode = useMocks ? 'mock' : 'emulator';
   }
 
+  const envConfig = getFirebaseEnvConfig();
   const host = options?.emulatorConfig?.host || '127.0.0.1';
   const ports = {
     auth: options?.emulatorConfig?.authPort ?? EMULATOR_PORTS.auth,
@@ -101,6 +124,7 @@ export function initializeFirebase(options?: FirebaseConfigOptions): FirebaseIns
       isMock: true,
       auth: mockStore.auth,
       firestore: mockStore.firestore,
+      projectId: envConfig.projectId,
       emulatorPorts: ports,
     };
   } else if (mode === 'emulator') {
@@ -115,6 +139,7 @@ export function initializeFirebase(options?: FirebaseConfigOptions): FirebaseIns
         ...mockStore.firestore,
         emulatorHost: `${host}:${ports.firestore}`,
       },
+      projectId: envConfig.projectId,
       emulatorPorts: ports,
     };
   } else {
@@ -148,6 +173,7 @@ export function initializeFirebase(options?: FirebaseConfigOptions): FirebaseIns
       auth: liveAuth,
       firestore: liveFirestore,
       functions: liveFunctions,
+      projectId: sdkConfig?.projectId || envConfig.projectId,
       emulatorPorts: ports,
       sdkConfig,
     };

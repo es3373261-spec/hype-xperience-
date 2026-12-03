@@ -81,7 +81,7 @@ describe('M1 — Auth, Single-Account Modes, Hidden Concierge, Guide & Staff RBA
       expect(toAlly.user.mode).toBe('aliado');
       expect(toAlly.splash.durationMs).toBe(900);
       expect(toAlly.splash.backgroundColor.toUpperCase()).toBe('#000000');
-      expect(toAlly.splash.suitcaseColor.toUpperCase()).toBe('#E62E3D');
+      expect(toAlly.splash.suitcaseColor.toUpperCase()).toBe('#8E8E93');
       expect(toAlly.splash.showProgressBar).toBe(false);
       expect(toAlly.splash.showText).toBe(false);
 

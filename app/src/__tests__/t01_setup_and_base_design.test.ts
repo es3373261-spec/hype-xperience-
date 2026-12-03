@@ -8,9 +8,9 @@ import { UserRole } from '../types/user';
 
 describe('T-01: Base Repository, Firebase Setup, and Base Design for Image 0', () => {
   describe('Image 0 Base Design & Tokens (spec.md §6)', () => {
-    it('implements dark background (#0B0B0E), red accent (#E62E3D), white text, light gray secondary (Maestro v2.0)', () => {
+    it('implements dark background (#0B0B0E), grey accent (#8E8E93), white text, light gray secondary (v6)', () => {
       expect(themeTokens.colors.background.toLowerCase()).toBe('#0b0b0e');
-      expect(themeTokens.colors.accent.toLowerCase()).toBe('#e62e3d');
+      expect(themeTokens.colors.accent.toLowerCase()).toBe('#8e8e93');
       expect(themeTokens.colors.textPrimary.toLowerCase()).toBe('#ffffff');
       expect(themeTokens.colors.textSecondary.toLowerCase()).toMatch(/^#(9ca3af|a1a1aa|cccccc)$/);
     });
@@ -21,8 +21,8 @@ describe('T-01: Base Repository, Firebase Setup, and Base Design for Image 0', (
       expect(themeTokens.card.backgroundColor).toBeDefined();
     });
 
-    it('implements primary button with red background (#E62E3D) and white text (Maestro v2.0)', () => {
-      expect(themeTokens.primaryButton.backgroundColor.toLowerCase()).toBe('#e62e3d');
+    it('implements primary button with grey background (#8E8E93) and white text (v6)', () => {
+      expect(themeTokens.primaryButton.backgroundColor.toLowerCase()).toBe('#8e8e93');
       expect(themeTokens.primaryButton.textColor.toLowerCase()).toBe('#ffffff');
       expect(themeTokens.primaryButton.borderRadius).toBeGreaterThanOrEqual(8);
     });
