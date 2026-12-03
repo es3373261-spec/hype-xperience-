@@ -18,16 +18,18 @@ describe('T-12: Liquid Glass Theme System (Dark, Light, Monocromático Dark & Li
     }
   });
 
-  it('matches Maestro v2.0 Dark (#0B0B0E / #E62E3D) and Light (#F23847) tokens', () => {
+  it('matches Design v6 Dark (#0B0B0E / #8E8E93) and Light (#6E6E73) tokens', () => {
     const dark = LIQUID_GLASS_THEMES.dark;
     expect(dark.background).toBe('#0B0B0E');
-    expect(dark.accent).toBe('#E62E3D');
+    expect(dark.accent).toBe('#8E8E93');
+    expect(dark.calendarBookingColor).toBe('#d4af37');
     expect(dark.isDark).toBe(true);
     expect(dark.isMonochrome).toBe(false);
     expect(dark.opaqueHelpSheetBg).toBe('#141418');
 
     const light = LIQUID_GLASS_THEMES.light;
-    expect(light.accent).toBe('#F23847');
+    expect(light.accent).toBe('#6E6E73');
+    expect(light.calendarBookingColor).toBe('#d4af37');
     expect(light.isDark).toBe(false);
     expect(light.isMonochrome).toBe(false);
     expect(light.opaqueHelpSheetBg).toBe('#FFFFFF');
@@ -39,13 +41,13 @@ describe('T-12: Liquid Glass Theme System (Dark, Light, Monocromático Dark & Li
     expect(monoDark.isDark).toBe(true);
     expect(monoDark.primaryButtonBg).toBe('#FFFFFF');
     expect(monoDark.primaryButtonText).toBe('#09090B');
-    expect(monoDark.accent).not.toBe('#E62E3D');
+    expect(monoDark.accent).not.toBe('#8E8E93');
 
     const monoLight = LIQUID_GLASS_THEMES.mono_light;
     expect(monoLight.isMonochrome).toBe(true);
     expect(monoLight.isDark).toBe(false);
     expect(monoLight.primaryButtonBg).toBe('#111113');
     expect(monoLight.primaryButtonText).toBe('#FFFFFF');
-    expect(monoLight.accent).not.toBe('#F23847');
+    expect(monoLight.accent).not.toBe('#6E6E73');
   });
 });

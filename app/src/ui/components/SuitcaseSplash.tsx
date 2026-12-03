@@ -1,24 +1,32 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
-import { splashTokens } from '../../theme/tokens';
+import { splashTokens, themeTokensV5 } from '../../theme/tokens';
+
+export const SPLASH_FIRST_LOAD_MS = themeTokensV5.splashDurationMs; // 1800ms (1.8s Design v6)
 
 export interface SuitcaseSplashProps {
   variant: 'first_load' | 'mode_switch';
+  durationMs?: number;
   onFinish?: () => void;
 }
 
 /**
- * Splash Screen (spec.md §4, design-system.md §2b):
+ * Splash Screen (Design v6):
  * - Pure black #000000 background
- * - Red 3D suitcase (#E62E3D) rotating smoothly
- * - 8000ms on first load, 900ms on Explorador <-> Aliado mode switch
+ * - Metallic 3D suitcase (#8E8E93) rotating smoothly
+ * - 1800ms (1.8s) on first load, 900ms on Explorador <-> Aliado mode switch
  * - ZERO progress bar, ZERO text
  */
-export const SuitcaseSplash: React.FC<SuitcaseSplashProps> = ({ variant, onFinish }) => {
+export const SuitcaseSplash: React.FC<SuitcaseSplashProps> = ({
+  variant,
+  durationMs: overrideDurationMs,
+  onFinish,
+}) => {
   const durationMs =
-    variant === 'first_load'
-      ? splashTokens.firstLoadDurationMs
-      : splashTokens.modeSwitchDurationMs;
+    overrideDurationMs ??
+    (variant === 'first_load'
+      ? SPLASH_FIRST_LOAD_MS
+      : splashTokens.modeSwitchDurationMs);
 
   const spinAnim = useRef(new Animated.Value(0)).current;
 
