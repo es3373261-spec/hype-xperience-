@@ -5,7 +5,11 @@ export * from './types/wallet';
 export * from './types/club';
 export * from './types/odd';
 export * from './types/receipt';
-export * from './types/review';
+export type {
+  VerifiedReviewKind,
+  VerifiedReviewReply,
+  VerifiedReview as VerifiedReviewV2,
+} from './types/review';
 export * from './theme/tokens';
 export * from './theme/liquidGlass';
 export * from './components/FloatingBottomNav';
@@ -30,4 +34,13 @@ export * from './types/concierge';
 export * from './concierge/ConciergeAuraService';
 export * from './types/release';
 export * from './release/PilotQAService';
-export * from './control/hypeControlService';
+export type {
+  PayoutMethod,
+  AllyPayoutConfig as ControlAllyPayoutConfig,
+  AuraQualificationOutput,
+  AuraDraftOutput,
+  AssembledXperienceItem,
+  AssembledXperiencePackage,
+  ControlCenterSnapshot,
+} from './control/hypeControlService';
+export { HypeControlService } from './control/hypeControlService';

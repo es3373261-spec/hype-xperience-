@@ -14,6 +14,7 @@ export interface ProfileFloatingCardProps {
   onClose: () => void;
   onToggleMode: (targetMode: 'viajero' | 'aliado') => void;
   onEnterConcierge?: () => void;
+  onOpenFullProfile?: () => void;
   onLogout: () => void;
 }
 
@@ -25,6 +26,7 @@ export const ProfileFloatingCard: React.FC<ProfileFloatingCardProps> = ({
   onClose,
   onToggleMode,
   onEnterConcierge,
+  onOpenFullProfile,
   onLogout,
 }) => {
   const { theme, mode, setMode } = useLiquidGlassTheme();
@@ -65,6 +67,21 @@ export const ProfileFloatingCard: React.FC<ProfileFloatingCardProps> = ({
               }}
             />
           </View>
+
+          {/* Full ProfileScreen trigger (no One By Pro entry) */}
+          {onOpenFullProfile && (
+            <TouchableOpacity
+              onPress={() => {
+                onClose();
+                onOpenFullProfile();
+              }}
+              style={[styles.conciergeBtn, { borderColor: theme.glassBorder }]}
+            >
+              <Text style={[styles.conciergeText, { color: theme.textPrimary }]}>
+                Mi Perfil y Alergias
+              </Text>
+            </TouchableOpacity>
+          )}
 
           {/* Hidden Concierge button — rendered ONLY when concierge_access === true */}
           {account.concierge_access && onEnterConcierge && (
