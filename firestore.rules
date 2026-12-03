@@ -6,148 +6,161 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function userDoc() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
     }
 
-    function hasRole(role) {
-      return isSignedIn() && (
-        request.auth.token.rol == role ||
-        userDoc().rol == role
-      );
+    function isConcierge() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.concierge_access == true;
     }
 
-    function isAdmin() {
-      return hasRole('admin_hype');
+    // Guardrail §7 & §9: full CLABE must NEVER be written to public/standard collections
+    function hasNoFullClabe(data) {
+      return !('clabeFull' in data)
+        && !('spei_clabe_full' in data)
+        && (!('bank' in data) || !('clabeFull' in data.bank))
+        && (!('payout_config' in data)
+            || (!('spei_clabe' in data.payout_config) && !('spei_clabe_full' in data.payout_config)));
     }
 
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    // Regla de seguridad CLABE (§7): nunca almacenar clabeFull en Firestore
-    function hasNoRawClabe(data) {
-      return !('bank' in data) || !('clabeFull' in data.bank);
-    }
-
-    // Usuarios: cada usuario lee su perfil; solo admin lee todos o cambia roles
-    match /users/{userId} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId)
-        && request.resource.data.rol != 'admin_hype'
-        && hasNoRawClabe(request.resource.data);
-      allow update: if (isOwner(userId)
-        && request.resource.data.rol == resource.data.rol
-        && hasNoRawClabe(request.resource.data))
-        || isAdmin();
-      allow delete: if isAdmin();
-    }
-
-    // Proveedores y servicios: lectura pública autenticada (activos); escritura solo dueño o admin
-    match /providers/{providerId} {
+    // 1. Global pricing & commission config
+    match /config/{docId} {
       allow read: if isSignedIn();
-      allow create, update: if isAdmin() || (
-        isSignedIn()
-        && request.resource.data.userId == request.auth.uid
-        && hasNoRawClabe(request.resource.data)
-      );
-      allow delete: if isAdmin();
+      allow write: if isConcierge();
     }
 
-    match /services/{serviceId} {
-      allow read: if isSignedIn();
-      allow create, update: if isAdmin() || hasRole('prestador') || hasRole('guia_turistas');
-      allow delete: if isAdmin();
+    // 2. Users (Single-account Explorador / Aliado + hidden Concierge permission)
+    match /users/{uid} {
+      // Cuentas registradas list & other profiles are strictly Concierge-only (§3, T39)
+      allow read: if isOwner(uid) || isConcierge();
+
+      allow create: if isOwner(uid)
+        && request.resource.data.terms_accepted == true
+        && request.resource.data.concierge_access == false
+        && request.resource.data.wallet.balance_mxn == 0
+        && hasNoFullClabe(request.resource.data);
+
+      allow update: if isConcierge()
+        || (isOwner(uid)
+            && hasNoFullClabe(request.resource.data)
+            && request.resource.data.concierge_access == resource.data.concierge_access
+            && request.resource.data.wallet.balance_mxn == resource.data.wallet.balance_mxn
+            && request.resource.data.account_status == resource.data.account_status);
+
+      allow delete: if isConcierge();
     }
 
-    // Reservas: solo turista dueño, proveedor asignado o admin
+    // 3. Allies (unified B2B profile, 24/7 editable by owner or Concierge)
+    match /allies/{allyId} {
+      allow read: if resource.data.status == 'active'
+        || (isSignedIn() && resource.data.owner_uid == request.auth.uid)
+        || isConcierge();
+
+      allow create: if isSignedIn()
+        && request.resource.data.owner_uid == request.auth.uid
+        && request.resource.data.status == 'pending_review'
+        && hasNoFullClabe(request.resource.data);
+
+      allow update: if isConcierge()
+        || (isSignedIn()
+            && resource.data.owner_uid == request.auth.uid
+            && hasNoFullClabe(request.resource.data)
+            && request.resource.data.status == resource.data.status
+            && request.resource.data.ally_activated_at == resource.data.ally_activated_at);
+
+      allow delete: if isConcierge();
+
+      // Verified reviews subcollection (§11)
+      match /reviews/{reviewId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn()
+          && request.resource.data.authorUid == request.auth.uid
+          && request.resource.data.rating >= 1.0
+          && request.resource.data.rating <= 5.0;
+        allow update: if isConcierge()
+          || (isSignedIn()
+              && get(/databases/$(database)/documents/allies/$(allyId)).data.owner_uid == request.auth.uid);
+        allow delete: if isConcierge();
+      }
+    }
+
+    // 4. Restricted private CLABE vault — server/Concierge only
+    match /allies_private/{allyId} {
+      allow read, write: if isConcierge();
+    }
+
+    // 5. Listings (Publication gate: pricedDates must be non-empty to publish)
+    match /listings/{listingId} {
+      allow read: if resource.data.status == 'publicado'
+        || (isSignedIn() && resource.data.owner_uid == request.auth.uid)
+        || isConcierge();
+
+      allow create: if isSignedIn()
+        && request.resource.data.owner_uid == request.auth.uid
+        && (request.resource.data.status != 'publicado'
+            || (request.resource.data.pricedDates is list && request.resource.data.pricedDates.size() > 0));
+
+      allow update: if (isConcierge() || (isSignedIn() && resource.data.owner_uid == request.auth.uid))
+        && (request.resource.data.status != 'publicado'
+            || (request.resource.data.pricedDates is list && request.resource.data.pricedDates.size() > 0));
+
+      allow delete: if isConcierge() || (isSignedIn() && resource.data.owner_uid == request.auth.uid);
+    }
+
+    // 6. Immutable Wallet Ledger — read by owner or Concierge, write ONLY via Cloud Functions (Admin SDK)
+    match /wallet_transactions/{txId} {
+      allow read: if isConcierge()
+        || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
+    // 7. Concierge Requests (Aura -> Concierge inbox)
+    match /concierge_requests/{requestId} {
+      allow read: if isConcierge()
+        || (isSignedIn() && resource.data.explorer_uid == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.explorer_uid == request.auth.uid;
+      allow update, delete: if isConcierge();
+    }
+
+    // 8. Bookings
     match /bookings/{bookingId} {
-      allow read: if isAdmin()
-        || (isSignedIn() && resource.data.touristId == request.auth.uid)
-        || (isSignedIn() && resource.data.providerUserId == request.auth.uid);
+      allow read: if isConcierge()
+        || (isSignedIn() && (resource.data.touristId == request.auth.uid || resource.data.allyOwnerUid == request.auth.uid));
       allow create: if isSignedIn()
-        && request.resource.data.touristId == request.auth.uid
-        && request.resource.data.estado == 'pendiente';
-      allow update: if isAdmin()
-        || (isSignedIn() && resource.data.touristId == request.auth.uid);
-      allow delete: if isAdmin();
+        && request.resource.data.touristId == request.auth.uid;
+      allow update: if isConcierge()
+        || (isSignedIn() && (resource.data.touristId == request.auth.uid || resource.data.allyOwnerUid == request.auth.uid));
+      allow delete: if isConcierge();
     }
 
-    // Tickets QR: lectura por dueño o staff/admin; validación de uso solo staff/admin/backend
-    match /tickets/{ticketId} {
-      allow read: if isAdmin()
-        || hasRole('staff_club')
-        || (isSignedIn() && resource.data.touristId == request.auth.uid);
-      allow write: if isAdmin() || hasRole('staff_club');
-    }
-
-    // Wallets y transacciones: SOLO lectura por dueño/admin; escritura EXCLUSIVA de Cloud Functions (Admin SDK)
-    match /wallets/{userId} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow write: if false;
-    }
-
-    match /wallet_txs/{txId} {
-      allow read: if isAdmin()
-        || (isSignedIn() && (resource.data.fromUserId == request.auth.uid || resource.data.toUserId == request.auth.uid));
-      allow write: if false;
-    }
-
-    match /idempotency_keys/{keyId} {
-      allow read, write: if false;
-    }
-
-    // Viajes de taxi: turista dueño, conductor asignado/disponible o admin
+    // 9. Trips & Audited Private Trip Chat (§15.7)
     match /trips/{tripId} {
-      allow read: if isAdmin()
-        || (isSignedIn() && resource.data.touristId == request.auth.uid)
-        || hasRole('conductor');
+      allow read: if isConcierge()
+        || (isSignedIn() && (resource.data.touristId == request.auth.uid || resource.data.driverId == request.auth.uid));
       allow create: if isSignedIn()
-        && request.resource.data.touristId == request.auth.uid
-        && request.resource.data.estado == 'solicitado';
-      allow update: if isAdmin()
-        || (isSignedIn() && resource.data.touristId == request.auth.uid)
-        || hasRole('conductor');
-      allow delete: if isAdmin();
+        && request.resource.data.touristId == request.auth.uid;
+      allow update: if isConcierge()
+        || (isSignedIn() && (resource.data.touristId == request.auth.uid || resource.data.driverId == request.auth.uid));
+
+      // Chat messages: private to trip participants; Concierge reads ONLY via audited Cloud Function
+      match /messages/{messageId} {
+        allow read, create: if isSignedIn()
+          && (get(/databases/$(database)/documents/trips/$(tripId)).data.touristId == request.auth.uid
+              || get(/databases/$(database)/documents/trips/$(tripId)).data.driverId == request.auth.uid);
+        allow update, delete: if false;
+      }
     }
 
-    // Bebidas, staff de club y órdenes en mesa
-    match /drinks/{drinkId} {
-      allow read: if isSignedIn();
-      allow write: if isAdmin() || hasRole('prestador');
+    // 10. Support Audit Logs (immutable, written only by Cloud Functions)
+    match /support_audit_logs/{logId} {
+      allow read: if isConcierge();
+      allow write: if false;
     }
 
-    match /club_staff/{staffId} {
-      allow read: if isAdmin() || hasRole('prestador') || hasRole('staff_club');
-      allow write: if isAdmin() || hasRole('prestador');
-    }
-
-    match /orders/{orderId} {
-      allow read: if isAdmin()
-        || (isSignedIn() && resource.data.touristId == request.auth.uid)
-        || hasRole('staff_club')
-        || hasRole('prestador');
-      allow create: if isSignedIn() && request.resource.data.touristId == request.auth.uid;
-      allow update: if isAdmin() || hasRole('staff_club') || hasRole('prestador');
-      allow delete: if isAdmin();
-    }
-
-    // Borradores de Concierge Aura y logs ODD
-    match /concierge_drafts/{draftId} {
-      allow read: if isAdmin()
-        || hasRole('concierge')
-        || (isSignedIn() && resource.data.touristId == request.auth.uid);
-      allow create: if isSignedIn();
-      allow update, delete: if isAdmin() || hasRole('concierge');
-    }
-
-    match /odd_logs/{logId} {
-      allow read: if isAdmin();
-      allow create: if isSignedIn();
-      allow update, delete: if false;
-    }
-
-    // Denegar todo lo demás por defecto (Zero Trust)
+    // Default deny everything else
     match /{document=**} {
       allow read, write: if false;
     }

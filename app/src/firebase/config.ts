@@ -1,34 +1,51 @@
-import { FirebaseMockStore } from './mock';
+import { FirebaseMockStore, mockStore } from './mock';
 
-export interface FirebaseConfigOptions {
-  useMocks?: boolean;
-  useMock?: boolean;
+export type FirebaseMode = 'mock' | 'emulator' | 'sdk';
+
+export interface FirebaseEmulatorConfig {
+  host?: string;
+  authPort?: number;
+  firestorePort?: number;
+  functionsPort?: number;
+  uiPort?: number;
 }
 
-export interface FirebaseEnvConfig {
+export interface FirebaseSdkConfig {
   apiKey: string;
-  authDomain: string;
   projectId: string;
-  storageBucket: string;
-  messagingSenderId: string;
-  appId: string;
+  authDomain?: string;
+  storageBucket?: string;
+  messagingSenderId?: string;
+  appId?: string;
+}
+
+export interface FirebaseConfigOptions {
+  mode?: FirebaseMode;
+  useMocks?: boolean;
+  useMock?: boolean;
+  emulatorConfig?: FirebaseEmulatorConfig;
+  sdkConfig?: FirebaseSdkConfig;
+  /** Set true in runtime Expo app to bind the live Firebase JS SDK client */
+  useLiveSdkClient?: boolean;
 }
 
 export interface FirebaseInstance {
+  mode: FirebaseMode;
   isMock: boolean;
   auth: any;
   firestore: any;
-  projectId: string;
+  functions?: any;
   emulatorPorts: {
     auth: number;
     firestore: number;
     functions: number;
     ui?: number;
   };
+  sdkConfig?: FirebaseSdkConfig;
 }
 
 let currentInstance: FirebaseInstance | null = null;
-export const mockStore = new FirebaseMockStore();
+export { FirebaseMockStore, mockStore };
 
 export const EMULATOR_PORTS = {
   auth: 9099,
@@ -37,50 +54,102 @@ export const EMULATOR_PORTS = {
   ui: 4000,
 };
 
-function readEnv(key: string): string | undefined {
-  const proc = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process;
-  return proc?.env?.[key];
+export function resetFirebaseInstance(): void {
+  currentInstance = null;
 }
 
-export function getFirebaseEnvConfig(): FirebaseEnvConfig {
-  const projectId = readEnv('EXPO_PUBLIC_FIREBASE_PROJECT_ID') || 'es3373261';
+/**
+ * Loads public Firebase client configuration from Expo environment variables
+ * (never hardcoding credentials in source code, spec.md §18).
+ */
+export function getEnvFirebaseSdkConfig(): FirebaseSdkConfig | null {
+  const apiKey = process.env.EXPO_PUBLIC_FIREBASE_API_KEY;
+  const projectId = process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || 'onebypro-b0d7d';
+  if (!apiKey) {
+    return null;
+  }
   return {
-    apiKey: readEnv('EXPO_PUBLIC_FIREBASE_API_KEY') || '',
-    authDomain: readEnv('EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN') || `${projectId}.firebaseapp.com`,
+    apiKey,
     projectId,
-    storageBucket: readEnv('EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET') || `${projectId}.appspot.com`,
-    messagingSenderId: readEnv('EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID') || '',
-    appId: readEnv('EXPO_PUBLIC_FIREBASE_APP_ID') || '',
+    authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN || `${projectId}.firebaseapp.com`,
+    storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET || `${projectId}.firebasestorage.app`,
+    messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+    appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
   };
 }
 
 export function initializeFirebase(options?: FirebaseConfigOptions): FirebaseInstance {
-  const envMockFlag = readEnv('EXPO_PUBLIC_USE_FIREBASE_MOCKS');
-  const defaultUseMocks = envMockFlag === 'false' ? false : true;
-  const useMocks = options?.useMocks ?? options?.useMock ?? defaultUseMocks;
-  const envConfig = getFirebaseEnvConfig();
+  let mode: FirebaseMode;
+  if (options?.mode) {
+    mode = options.mode;
+  } else {
+    const useMocks = options?.useMocks ?? options?.useMock ?? true;
+    mode = useMocks ? 'mock' : 'emulator';
+  }
 
-  if (useMocks) {
+  const host = options?.emulatorConfig?.host || '127.0.0.1';
+  const ports = {
+    auth: options?.emulatorConfig?.authPort ?? EMULATOR_PORTS.auth,
+    firestore: options?.emulatorConfig?.firestorePort ?? EMULATOR_PORTS.firestore,
+    functions: options?.emulatorConfig?.functionsPort ?? EMULATOR_PORTS.functions,
+    ui: options?.emulatorConfig?.uiPort ?? EMULATOR_PORTS.ui,
+  };
+
+  if (mode === 'mock') {
     currentInstance = {
+      mode: 'mock',
       isMock: true,
       auth: mockStore.auth,
       firestore: mockStore.firestore,
-      projectId: envConfig.projectId,
-      emulatorPorts: EMULATOR_PORTS,
+      emulatorPorts: ports,
     };
-  } else {
+  } else if (mode === 'emulator') {
     currentInstance = {
+      mode: 'emulator',
       isMock: false,
       auth: {
         ...mockStore.auth,
-        emulatorHost: `127.0.0.1:${EMULATOR_PORTS.auth}`,
+        emulatorHost: `${host}:${ports.auth}`,
       },
       firestore: {
         ...mockStore.firestore,
-        emulatorHost: `127.0.0.1:${EMULATOR_PORTS.firestore}`,
+        emulatorHost: `${host}:${ports.firestore}`,
       },
-      projectId: envConfig.projectId,
-      emulatorPorts: EMULATOR_PORTS,
+      emulatorPorts: ports,
+    };
+  } else {
+    const sdkConfig = options?.sdkConfig || getEnvFirebaseSdkConfig() || undefined;
+    let liveAuth: any = mockStore.auth;
+    let liveFirestore: any = mockStore.firestore;
+    let liveFunctions: any = undefined;
+
+    if (options?.useLiveSdkClient && sdkConfig) {
+      // Lazy-load Firebase JS SDK only when running against live project (onebypro-b0d7d)
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const firebaseApp = require('firebase/app');
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const firebaseAuth = require('firebase/auth');
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const firebaseFirestore = require('firebase/firestore');
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const firebaseFunctions = require('firebase/functions');
+
+      const app = firebaseApp.getApps().length
+        ? firebaseApp.getApp()
+        : firebaseApp.initializeApp(sdkConfig);
+      liveAuth = firebaseAuth.getAuth(app);
+      liveFirestore = firebaseFirestore.getFirestore(app);
+      liveFunctions = firebaseFunctions.getFunctions(app, 'us-central1');
+    }
+
+    currentInstance = {
+      mode: 'sdk',
+      isMock: false,
+      auth: liveAuth,
+      firestore: liveFirestore,
+      functions: liveFunctions,
+      emulatorPorts: ports,
+      sdkConfig,
     };
   }
 
@@ -89,7 +158,7 @@ export function initializeFirebase(options?: FirebaseConfigOptions): FirebaseIns
 
 export function getFirebaseInstance(): FirebaseInstance {
   if (!currentInstance) {
-    return initializeFirebase();
+    return initializeFirebase({ mode: 'mock' });
   }
   return currentInstance;
 }
