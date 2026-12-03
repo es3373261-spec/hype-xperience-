@@ -18,10 +18,10 @@
     "emulators": "firebase emulators:start --only auth,firestore,functions"
   },
   "devDependencies": {
-    "@babel/core": "^7.26.0",
-    "@babel/preset-env": "^7.26.0",
-    "@babel/preset-react": "^7.25.9",
-    "@babel/preset-typescript": "^7.26.0",
+    "@babel/core": "^7.29.17",
+    "@babel/preset-env": "^7.29.17",
+    "@babel/preset-react": "^7.29.17",
+    "@babel/preset-typescript": "^7.29.17",
     "@types/jest": "^29.5.14",
     "@types/node": "^22.10.0",
     "babel-jest": "^29.7.0",

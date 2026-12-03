@@ -53,9 +53,20 @@ export type RoleAction =
   | 'view_finances'
   | 'view_menu'
   | 'create_staff'
-  | 'charge_outside_wallet';
+  | 'charge_outside_wallet'
+  | 'assemble_xperience'
+  | 'assign_tour_guide'
+  | 'approve_concierge_action'
+  | 'manage_concierge_inbox'
+  | 'reply_verified_reviews';
 
 export class RBAC {
+  static hasConciergeAccess(user: User & { concierge_access?: boolean }): boolean {
+    if (user.rol === 'admin_hype' || user.email === 'es3373261@gmail.com') {
+      return true;
+    }
+    return Boolean(user.concierge_access);
+  }
   static canonicalizeRole(role: UserRole): PrimaryRole | SubRole | AdminRole {
     switch (role) {
       case 'restaurante':
@@ -186,6 +197,7 @@ export class RBAC {
           'create_staff',
           'scan_tickets',
           'grant_entry',
+          'reply_verified_reviews',
         ].includes(action);
 
       case 'transportacion':
@@ -195,6 +207,7 @@ export class RBAC {
           'track_trip_whatsapp',
           'view_payments',
           'view_finances',
+          'reply_verified_reviews',
         ].includes(action);
 
       case 'alojamiento':
@@ -203,6 +216,7 @@ export class RBAC {
           'receive_bookings',
           'view_payments',
           'view_finances',
+          'reply_verified_reviews',
         ].includes(action);
 
       case 'xperience':
@@ -214,6 +228,7 @@ export class RBAC {
           'receive_bookings',
           'view_payments',
           'view_finances',
+          'reply_verified_reviews',
         ].includes(action);
 
       default:

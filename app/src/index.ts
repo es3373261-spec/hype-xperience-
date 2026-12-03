@@ -30,3 +30,4 @@ export * from './types/concierge';
 export * from './concierge/ConciergeAuraService';
 export * from './types/release';
 export * from './release/PilotQAService';
+export * from './control/hypeControlService';
