@@ -50,7 +50,7 @@ function verifyStripeSignature(
  * for closed-loop Hype Wallet credit top-ups (1 credit = $1 MXN).
  * Secret key lives ONLY in Cloud Functions environment, never in client or repo (§18).
  */
-export const createWalletRechargeIntent = onCall({ secrets: ['STRIPE_SECRET_KEY'] }, async (request) => {
+export const createWalletRechargeIntent = onCall({ secrets: ['mk_1UgAZcPXz0uvhumBRH9b4SEm'] }, async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Debes iniciar sesión para recargar tu Wallet.');
   }
@@ -105,7 +105,7 @@ export const createWalletRechargeIntent = onCall({ secrets: ['STRIPE_SECRET_KEY'
  * Stripe Webhook receiver — atomically credits user's closed-loop wallet
  * and writes an immutable entry to wallet_transactions (idempotent by paymentIntentId).
  */
-export const stripeWebhook = onRequest({ secrets: ['STRIPE_WEBHOOK_SECRET'] }, async (req, res) => {
+export const stripeWebhook = onRequest({ secrets: ['whsec_jZLqAPXodaBpECrMHh8HAzF72jNI50wB'] }, async (req, res) => {
   if (req.method !== 'POST') {
     res.status(405).send('Method Not Allowed');
     return;
